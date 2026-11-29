@@ -1,0 +1,24 @@
+# Datasets
+/data/
+/data_isot/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Virtual environments
+venv/
+.venv/
+
+# Environment variables
+.env
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Model files (if large)
+*.pkl
+*.h5
+*.keras
+*.pt
+*.pth
