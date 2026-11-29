@@ -22,3 +22,9 @@ venv/
 *.keras
 *.pt
 *.pth
+
+# Embeddings
+embeddings/
+
+# macOS
+.DS_Store

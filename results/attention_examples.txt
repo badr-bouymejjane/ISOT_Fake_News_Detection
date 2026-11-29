@@ -1,0 +1,18 @@
+eHCAN Attention Interpretability Examples
+============================================================
+
+Test Sample #2 (id=24571) | True: Fake | Pred: Fake (P(Real)=0.0000)
+  - Sent 19 (attn=0.048): he already has a head start , as most of his supporters do not trust anything that isn t said...
+    Top words: said (0.129), t (0.121), isn (0.110), by (0.095), trump (0.054)
+  - Sent 16 (attn=0.048): it was around this time when trump started calling cnn the clinton news network and trashing them on twitter ....
+    Top words: trashing (0.384), on (0.322), them (0.150), twitter (0.054), and (0.052)
+  - Sent 17 (attn=0.048): clearly , these people want to control the message and that message better be pro-trump or else .
+    Top words: . (0.173), that (0.140), else (0.115), message (0.111), better (0.092)
+
+Test Sample #0 (id=20298) | True: Real | Pred: Real (P(Real)=1.0000)
+  - Sent 01 (attn=0.417): taipei ( reuters ) - the wife and mother of detained taiwanese rights activist lee ming-che were due to arrive...
+    Top words: reuters (0.282), ( (0.261), taipei (0.217), ) (0.176), - (0.064)
+  - Sent 00 (attn=0.406): wife of detained taiwan activist to attend his trial in china .
+    Top words: wife (0.251), of (0.102), detained (0.083), taiwan (0.075), activist (0.070)
+  - Sent 02 (attn=0.112): lee , a community college teacher and pro-democracy and human rights activist , went missing during a march visit to...
+    Top words: lee (0.207), , (0.092), went (0.060), during (0.057), missing (0.047)
