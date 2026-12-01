@@ -62,3 +62,44 @@ Ces contrôles réduisent les risques dans le cadre d'une démonstration locale,
 Au total, 78 tests automatisés ont été exécutés avec succès : 33 côté frontend et 45 côté backend.
 
 L'intégration et la validation du modèle eHCAN entraîné feront l'objet d'une étape supplémentaire.
+
+## 8. Intégration de la base de données SQLite
+
+Une base de données SQLite locale a été intégrée au backend FastAPI afin d'assurer la persistance des rapports d'analyse.
+
+### Fonctionnalités implémentées
+
+- Initialisation automatique de la base de données.
+- Enregistrement et récupération des rapports.
+- Consultation de l'historique des investigations.
+- Pagination et classement chronologique.
+- Validation des résultats avant enregistrement.
+- Gestion des transactions et rollback.
+- Requêtes SQL paramétrées.
+- Séparation entre les résultats de démonstration et les prédictions réelles.
+
+### Résultats des tests après intégration
+
+| Indicateur | Résultat |
+|---|---:|
+| Tests frontend précédemment validés | 33/33 |
+| Tests backend | 65/65 |
+| Tests automatisés cumulés | 98 |
+| Tests échoués | 0 |
+| Couverture du backend | 92,39 % |
+| Instructions couvertes | 255/276 |
+| Temps d'exécution des tests backend | 2,26 s |
+
+### Couverture par composant
+
+- database.py : 100 %
+- main.py : 94,44 %
+- article_extractor.py : 94,29 %
+- analysis_repository.py : 91,89 %
+- schemas.py : 88,17 %
+
+Les tests de persistance utilisent des bases de données temporaires isolées de la base réelle.
+
+Les endpoints de consultation de l'historique ont également été vérifiés manuellement.
+
+Le module d'inférence eHCAN reste en attente d'intégration. Aucun résultat artificiel de classification n'est enregistré dans la base de données réelle.

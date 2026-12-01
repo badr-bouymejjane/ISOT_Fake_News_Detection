@@ -7,6 +7,21 @@ from fastapi.testclient import TestClient
 
 from backend.main import app
 
+@pytest.fixture(autouse=True)
+def isolated_database(tmp_path, monkeypatch):
+
+    test_path = tmp_path / "api_test.db"
+
+    monkeypatch.setattr(
+        "backend.database.DATABASE_PATH",
+        test_path,
+    )
+
+    from backend.database import init_db
+
+    init_db()
+
+    return test_path
 
 client = TestClient(app)
 
@@ -296,3 +311,67 @@ def test_unknown_origin_not_allowed():
     assert "access-control-allow-origin" not in (
         response.headers
     )
+
+
+def test_missing_investigation():
+
+    response = client.get(
+        "/api/v1/analyses/unknown"
+    )
+
+    assert response.status_code == 404
+
+    assert response.json()["detail"] == (
+        "Investigation not found."
+    )
+
+
+def test_history_returns_saved_report():
+
+    from backend.services.analysis_repository import (
+        save_analysis,
+    )
+
+    report = {
+        "id": "test-history-001",
+        "article": {
+            "headline": "Synthetic API test",
+            "body": "Fictional content for testing.",
+            "provenance": "synthetic",
+        },
+        "createdAt": "2026-12-01T12:00:00Z",
+        "status": "completed",
+        "primaryModel": "ehcan-full",
+        "predictions": [
+            {
+                "modelId": "ehcan-full",
+                "label": 1,
+                "rawScore": 0.8,
+                "scoreType": "test-fixture-only",
+            }
+        ],
+        "isDemo": False,
+    }
+
+    save_analysis(report)
+
+    response = client.get(
+        "/api/v1/analyses"
+    )
+
+    assert response.status_code == 200
+
+    assert len(response.json()) == 1
+
+    assert response.json()[0]["id"] == (
+        "test-history-001"
+    )
+
+    detail = client.get(
+        "/api/v1/analyses/test-history-001"
+    )
+
+    assert detail.status_code == 200
+
+    assert detail.json()["predictions"][0]["label"] == 1
+

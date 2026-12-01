@@ -14,10 +14,29 @@ from backend.services.article_extractor import (
     extract_article,
 )
 
+from contextlib import asynccontextmanager
+
+from backend.database import init_db
+
+from backend.services.analysis_repository import (
+    list_analyses as db_list_analyses,
+    get_analysis as db_get_analysis,
+)
+
+from backend.schemas import AnalysisResponse
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+
+    init_db()
+
+    yield
+
 app = FastAPI(
     title="Veriscope API",
     description="Research-powered news intelligence",
     version="1.0.0",
+    lifespan=lifespan,
 )
 
 # Allow the actual Veriscope frontend.
@@ -84,9 +103,38 @@ def model_metrics():
     }
 
 
-@app.get("/api/v1/analyses")
+
+@app.get(
+    "/api/v1/analyses",
+    response_model=list[AnalysisResponse],
+    tags=["Investigations"],
+)
 def list_analyses():
-    return []
+
+    init_db()
+
+    return db_list_analyses()
+
+
+@app.get(
+    "/api/v1/analyses/{analysis_id}",
+    response_model=AnalysisResponse,
+    tags=["Investigations"],
+)
+def get_analysis(analysis_id: str):
+
+    init_db()
+
+    report = db_get_analysis(analysis_id)
+
+    if report is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Investigation not found.",
+        )
+
+    return report
+
 
 
 @app.get("/api/v1/demo/articles")
