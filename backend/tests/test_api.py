@@ -484,3 +484,77 @@ def test_benchmark_api_returns_article(
     )
 
     assert response.json() == []
+
+
+
+def test_research_transformations_endpoint():
+
+    response = client.get(
+        "/api/v1/research/transformations"
+    )
+
+    assert response.status_code == 200
+
+    assert len(response.json()) == 5
+
+
+def test_research_remove_source():
+
+    response = client.post(
+        "/api/v1/research/transform",
+        json={
+            "text": (
+                "WASHINGTON (Reuters) - "
+                "The government announced a policy."
+            ),
+            "transformation": "remove_source",
+        },
+    )
+
+    assert response.status_code == 200
+
+    result = response.json()
+
+    assert result["transformedText"] == (
+        "The government announced a policy."
+    )
+
+    assert result["changed"] is True
+
+
+def test_research_invalid_transformation():
+
+    response = client.post(
+        "/api/v1/research/transform",
+        json={
+            "text": "Test article.",
+            "transformation": "unknown",
+        },
+    )
+
+    assert response.status_code == 422
+
+
+def test_research_missing_text():
+
+    response = client.post(
+        "/api/v1/research/transform",
+        json={
+            "transformation": "lowercase",
+        },
+    )
+
+    assert response.status_code == 422
+
+
+def test_research_whitespace_only():
+
+    response = client.post(
+        "/api/v1/research/transform",
+        json={
+            "text": "   ",
+            "transformation": "lowercase",
+        },
+    )
+
+    assert response.status_code == 422

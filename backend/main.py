@@ -33,6 +33,16 @@ from backend.services.benchmark_library import (
     benchmark_statistics,
 )
 
+from backend.schemas import (
+    ResearchTransformRequest,
+    ResearchTransformResponse,
+)
+
+from backend.services.research_lab import (
+    get_transformations,
+    transform_article,
+)
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
 
@@ -241,3 +251,37 @@ async def analyze_article_endpoint():
             "prediction is currently unavailable."
         ),
     )
+
+
+@app.get(
+    "/api/v1/research/transformations",
+    tags=["Research Lab"],
+)
+def list_research_transformations():
+
+    return get_transformations()
+
+
+@app.post(
+    "/api/v1/research/transform",
+    response_model=ResearchTransformResponse,
+    tags=["Research Lab"],
+)
+def research_transform(
+    request: ResearchTransformRequest,
+):
+
+    try:
+
+        return transform_article(
+            text=request.text,
+            transformation=request.transformation,
+            seed=request.seed,
+        )
+
+    except ValueError as error:
+
+        raise HTTPException(
+            status_code=422,
+            detail=str(error),
+        ) from error

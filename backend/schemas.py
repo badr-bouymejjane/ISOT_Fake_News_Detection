@@ -283,3 +283,59 @@ class BenchmarkArticle(BaseModel):
             )
 
         return self
+
+
+class ResearchTransformRequest(BaseModel):
+
+    text: str = Field(
+        min_length=1,
+        max_length=100000,
+    )
+
+    transformation: Literal[
+        "remove_source",
+        "lowercase",
+        "remove_punctuation",
+        "normalize_whitespace",
+        "shuffle_sentences",
+    ]
+
+    seed: int = Field(
+        default=42,
+        ge=0,
+        le=2147483647,
+    )
+
+
+class ResearchTextStatistics(BaseModel):
+
+    characters: int = Field(ge=0)
+
+    words: int = Field(ge=0)
+
+    sentences: int = Field(ge=0)
+
+
+class ResearchTransformResponse(BaseModel):
+
+    transformation: str
+
+    name: str
+
+    description: str
+
+    originalText: str
+
+    transformedText: str
+
+    changed: bool
+
+    seed: int | None = None
+
+    originalStatistics: ResearchTextStatistics
+
+    transformedStatistics: ResearchTextStatistics
+
+    wordDifference: int
+
+    characterDifference: int

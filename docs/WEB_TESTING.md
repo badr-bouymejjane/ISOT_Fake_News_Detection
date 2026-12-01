@@ -103,3 +103,45 @@ Les tests de persistance utilisent des bases de données temporaires isolées de
 Les endpoints de consultation de l'historique ont également été vérifiés manuellement.
 
 Le module d'inférence eHCAN reste en attente d'intégration. Aucun résultat artificiel de classification n'est enregistré dans la base de données réelle.
+
+## 9. Bibliothèque ISOT et laboratoire de robustesse
+
+### Bibliothèque d'articles ISOT
+
+Une bibliothèque d'articles de référence a été implémentée afin de permettre la consultation d'exemples issus du jeu de test final.
+
+Les fonctionnalités comprennent le chargement des articles, la validation des labels, le filtrage par classe, la détection des identifiants dupliqués et la consultation des statistiques.
+
+L'importation des articles authentiques reste en attente de la finalisation du jeu de test.
+
+### Laboratoire de robustesse
+
+Un service de transformation textuelle a été développé afin d'étudier ultérieurement la sensibilité des modèles aux caractéristiques linguistiques et structurelles des articles.
+
+Cinq transformations sont disponibles :
+
+- Suppression des marqueurs d'attribution Reuters.
+- Conversion du texte en minuscules.
+- Suppression de certains signes de ponctuation.
+- Normalisation des espaces.
+- Réorganisation reproductible des phrases.
+
+Ces transformations permettent de préparer des expériences de sensibilité et d'analyse des biais potentiels.
+
+### Résultats de validation logicielle
+
+| Indicateur | Résultat |
+|---|---:|
+| Tests frontend précédemment validés | 33/33 |
+| Tests backend | 130/130 |
+| Total des tests automatisés | 163 |
+| Tests échoués | 0 |
+| Couverture du backend | 94,76 % |
+| Couverture du service Research Lab | 100 % |
+| Couverture de la bibliothèque ISOT | 100 % |
+| Instructions couvertes | 416/439 |
+| Durée des tests backend avec couverture | 4,90 s |
+
+Les transformations ont également été vérifiées manuellement à travers Swagger UI.
+
+L'évaluation de la robustesse des modèles reste à réaliser après l'intégration des modèles entraînés. Aucun résultat de prédiction artificiel n'est utilisé dans le mode Live.
