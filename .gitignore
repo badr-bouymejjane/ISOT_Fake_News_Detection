@@ -102,3 +102,5 @@ htmlcov/
 coverage.xml
 # Veriscope local database storage
 /backend/storage/
+# Veriscope launcher runtime files
+/.veriscope/
