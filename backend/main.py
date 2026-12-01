@@ -1,0 +1,149 @@
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+import httpx
+
+from fastapi import HTTPException
+
+from backend.schemas import (
+    ExtractRequest,
+    ArticleResponse,
+)
+
+from backend.services.article_extractor import (
+    extract_article,
+)
+
+app = FastAPI(
+    title="Veriscope API",
+    description="Research-powered news intelligence",
+    version="1.0.0",
+)
+
+# Allow the actual Veriscope frontend.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:8443",
+        "http://127.0.0.1:8443",
+        "http://localhost:4173",
+        "http://127.0.0.1:4173",
+    ],
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type", "Accept"],
+)
+
+
+@app.get("/")
+def root():
+    return {
+        "message": "Welcome to Veriscope API",
+        "version": "1.0.0",
+    }
+
+
+@app.get("/api/health")
+def health():
+    return {
+        "status": "online",
+        "service": "Veriscope",
+        "model_loaded": False,
+    }
+
+
+@app.get("/api/v1/model/metrics")
+def model_metrics():
+    return {
+        "dataset": "ISOT",
+        "totalArticles": 39105,
+        "trainingArticles": 27373,
+        "validationArticles": 5866,
+        "testArticles": 5866,
+        "models": [
+            {
+                "id": "tfidf-lr",
+                "name": "TF-IDF + Logistic Regression",
+                "accuracy": 99.06,
+                "rocAuc": 0.9996,
+            },
+            {
+                "id": "ehcan-text",
+                "name": "eHCAN Text Only",
+                "accuracy": 99.86,
+                "rocAuc": 0.9998,
+            },
+            {
+                "id": "ehcan-full",
+                "name": "eHCAN + Stylistic + VADER",
+                "accuracy": 99.93,
+                "rocAuc": 1.0,
+                "aucRounded": True,
+            },
+        ],
+    }
+
+
+@app.get("/api/v1/analyses")
+def list_analyses():
+    return []
+
+
+@app.get("/api/v1/demo/articles")
+def demo_articles():
+    return []
+
+
+@app.post(
+    "/api/v1/articles/extract",
+    response_model=ArticleResponse,
+    tags=["Articles"],
+)
+async def extract_article_endpoint(
+    request: ExtractRequest,
+):
+    try:
+        return await extract_article(str(request.url))
+
+    except ValueError as error:
+        raise HTTPException(
+            status_code=422,
+            detail=str(error),
+        ) from error
+
+    except (httpx.TimeoutException, TimeoutError) as error:
+        raise HTTPException(
+            status_code=504,
+            detail="The article website took too long to respond.",
+        ) from error
+
+    except httpx.HTTPStatusError as error:
+        raise HTTPException(
+            status_code=502,
+            detail=(
+                "The website refused the request or "
+                "the article is unavailable. "
+                "Please use manual text entry."
+            ),
+        ) from error
+
+    except httpx.RequestError as error:
+        raise HTTPException(
+            status_code=502,
+            detail="Could not connect to the article website.",
+        ) from error
+
+
+@app.post(
+    "/api/v1/articles/analyze",
+    tags=["Articles"],
+)
+async def analyze_article_endpoint():
+    raise HTTPException(
+        status_code=503,
+        detail=(
+            "The trained eHCAN model is not connected yet. "
+            "Article extraction is available, but live "
+            "prediction is currently unavailable."
+        ),
+    )

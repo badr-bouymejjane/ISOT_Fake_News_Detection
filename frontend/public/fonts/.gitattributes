@@ -1,0 +1,2 @@
+# Ship these small licensed UI assets as ordinary files in exports and clones.
+*.woff2 -filter -diff -merge -text

@@ -1,3 +1,8 @@
+
+# ==========================================
+# ISOT Fake News Detection - Veriscope
+# ==========================================
+
 # Datasets
 /data/
 /data_isot/
@@ -5,26 +10,86 @@
 # Python cache
 __pycache__/
 *.pyc
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
 
 # Virtual environments
 venv/
 .venv/
 
-# Environment variables
+# Environment variables and secrets
 .env
+.env.*
+!.env.example
+!.env.*.example
 
-# Jupyter
+# Jupyter Notebook
 .ipynb_checkpoints/
 
-# Model files (if large)
+# Model files
 *.pkl
 *.h5
 *.keras
 *.pt
 *.pth
+*.joblib
+*.safetensors
 
 # Embeddings
 embeddings/
 
+# Local trained model artifacts
+/artifacts/
+
+# ==========================================
+# Frontend - React / TypeScript / Vite
+# ==========================================
+
+node_modules/
+dist/
+dist-ssr/
+.vite/
+*.tsbuildinfo
+
+# Frontend test coverage
+coverage/
+
+# Package manager logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Figma local metadata
+frontend/.figma/
+
+# ==========================================
+# Backend - FastAPI
+# ==========================================
+
+# Local databases
+*.db
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
+
+# Logs
+*.log
+
+# ==========================================
+# Operating system and IDE
+# ==========================================
+
+# Windows
+Thumbs.db
+Desktop.ini
+
 # macOS
 .DS_Store
+
+# IDE
+.idea/
+.vscode/
