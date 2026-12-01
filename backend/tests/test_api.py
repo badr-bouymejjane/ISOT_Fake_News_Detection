@@ -558,3 +558,144 @@ def test_research_whitespace_only():
     )
 
     assert response.status_code == 422
+
+
+def test_pdf_report_not_found():
+
+    response = client.get(
+        "/api/v1/analyses/unknown/pdf"
+    )
+
+    assert response.status_code == 404
+
+
+def test_download_analysis_pdf():
+
+    from backend.services.analysis_repository import (
+        save_analysis,
+    )
+
+    report = {
+        "id": "test-api-pdf",
+        "article": {
+            "headline": "Synthetic API PDF test",
+            "body": "Fictional content for PDF testing.",
+            "provenance": "synthetic",
+        },
+        "createdAt": "2026-12-01T12:00:00Z",
+        "status": "completed",
+        "primaryModel": "ehcan-full",
+        "predictions": [
+            {
+                "modelId": "ehcan-full",
+                "label": 0,
+                "rawScore": 0.25,
+                "scoreType": "test-fixture-only",
+            }
+        ],
+        "isDemo": False,
+    }
+
+    save_analysis(report)
+
+    response = client.get(
+        "/api/v1/analyses/test-api-pdf/pdf"
+    )
+
+    assert response.status_code == 200
+
+    assert response.headers[
+        "content-type"
+    ].startswith("application/pdf")
+
+    assert "attachment" in response.headers[
+        "content-disposition"
+    ]
+
+    assert response.content.startswith(
+        b"%PDF-"
+    )
+
+
+def test_news_search_endpoint(monkeypatch):
+
+    async def fake_search(query):
+
+        assert query == "technology"
+
+        return [
+            {
+                "headline": "Synthetic news test fixture",
+                "url": (
+                    "https://www.theguardian.com/"
+                    "technology/test-fixture"
+                ),
+                "publisher": "Test publisher",
+                "publishedAt": None,
+            }
+        ]
+
+    monkeypatch.setattr(
+        "backend.main.search_news",
+        fake_search,
+    )
+
+    response = client.get(
+        "/api/v1/news/search?q=technology"
+    )
+
+    assert response.status_code == 200
+
+    assert len(response.json()) == 1
+
+
+def test_news_search_missing_query():
+
+    response = client.get(
+        "/api/v1/news/search"
+    )
+
+    assert response.status_code == 422
+
+
+def test_news_search_no_results(monkeypatch):
+
+    async def fake_search(query):
+        return []
+
+    monkeypatch.setattr(
+        "backend.main.search_news",
+        fake_search,
+    )
+
+    response = client.get(
+        "/api/v1/news/search?q=technology"
+    )
+
+    assert response.status_code == 200
+
+    assert response.json() == []
+
+
+def test_news_search_provider_failure(monkeypatch):
+
+    from backend.services.news_search import (
+        NewsSearchError,
+    )
+
+    async def fake_search(query):
+
+        raise NewsSearchError(
+            "News providers are unavailable."
+        )
+
+    monkeypatch.setattr(
+        "backend.main.search_news",
+        fake_search,
+    )
+
+    response = client.get(
+        "/api/v1/news/search?q=technology"
+    )
+
+    assert response.status_code == 502

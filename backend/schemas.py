@@ -339,3 +339,18 @@ class ResearchTransformResponse(BaseModel):
     wordDifference: int
 
     characterDifference: int
+
+
+class NewsSearchResult(BaseModel):
+
+    headline: str = Field(
+        min_length=1,
+        max_length=1000,
+    )
+
+    url: HttpUrl
+
+    publisher: str | None = None
+
+    publishedAt: str | None = None
+

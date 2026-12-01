@@ -1,4 +1,8 @@
+from fastapi.responses import Response
 
+from backend.services.pdf_report import (
+    generate_pdf_report,
+)
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 import httpx
@@ -41,6 +45,15 @@ from backend.schemas import (
 from backend.services.research_lab import (
     get_transformations,
     transform_article,
+)
+
+from fastapi import Query
+
+from backend.schemas import NewsSearchResult
+
+from backend.services.news_search import (
+    NewsSearchError,
+    search_news,
 )
 
 @asynccontextmanager
@@ -283,5 +296,75 @@ def research_transform(
 
         raise HTTPException(
             status_code=422,
+            detail=str(error),
+        ) from error
+
+
+@app.get(
+    "/api/v1/analyses/{analysis_id}/pdf",
+    tags=["Investigations"],
+    responses={
+        200: {
+            "content": {
+                "application/pdf": {}
+            },
+            "description": "Download investigation PDF",
+        }
+    },
+    response_class=Response,
+)
+def download_analysis_pdf(analysis_id: str):
+
+    init_db()
+
+    report = db_get_analysis(analysis_id)
+
+    if report is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Investigation not found.",
+        )
+
+    pdf = generate_pdf_report(report)
+
+    return Response(
+        content=pdf,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": (
+                'attachment; filename="veriscope-report.pdf"'
+            ),
+            "Cache-Control": "no-store",
+        },
+    )
+
+
+@app.get(
+    "/api/v1/news/search",
+    response_model=list[NewsSearchResult],
+    tags=["News Discovery"],
+)
+async def news_search(
+    q: str = Query(
+        min_length=1,
+        max_length=200,
+    ),
+):
+
+    try:
+
+        return await search_news(q)
+
+    except ValueError as error:
+
+        raise HTTPException(
+            status_code=422,
+            detail=str(error),
+        ) from error
+
+    except NewsSearchError as error:
+
+        raise HTTPException(
+            status_code=502,
             detail=str(error),
         ) from error
