@@ -1,5 +1,16 @@
-import type { Analysis, AnalysisInput, Article, ModelMetrics, NewsSearchResult } from "../types";
+
+import type {
+  Analysis,
+  AnalysisInput,
+  Article,
+  ModelMetrics,
+  NewsSearchResult,
+  ResearchTransformationInfo,
+  ResearchTransformInput,
+  ResearchTransformResult,
+} from "../types";
 import { normalizeArticleUrl } from "../lib/articles.ts";
+
 
 export class ApiError extends Error {
   status?: number;
@@ -237,6 +248,51 @@ export function createApiClient(
       return data.map(checkedArticle);
     },
     getMetrics: async () => checkedMetrics(await request<ModelMetrics>("/api/v1/model/metrics")),
+    
+    getResearchTransformations: async () => {
+      const data = await request<ResearchTransformationInfo[]>(
+        "/api/v1/research/transformations",
+      );
+
+      if (!Array.isArray(data)) {
+        throw new ApiError(
+          "The Research Lab must return an array of transformations.",
+        );
+      }
+
+      return data;
+    },
+
+    transformArticle: async (input: ResearchTransformInput) => {
+      const result = await request<ResearchTransformResult>(
+        "/api/v1/research/transform",
+        {
+          method: "POST",
+          body: JSON.stringify(input),
+        },
+      );
+
+      if (
+        !result ||
+        typeof result.originalText !== "string" ||
+        typeof result.transformedText !== "string" ||
+        !result.transformedText.trim() ||
+        typeof result.changed !== "boolean" ||
+        !result.originalStatistics ||
+        !result.transformedStatistics ||
+        !Number.isFinite(result.wordDifference) ||
+        !Number.isFinite(result.characterDifference) ||
+        result.originalText !== input.text ||
+        result.transformation !== input.transformation
+      ) {
+        throw new ApiError(
+          "The Research Lab returned an invalid transformation response.",
+        );
+      }
+
+      return result;
+    },
+
     // Optional future backend proxy extension; never put a news-provider secret in the browser.
     searchNews: async (query: string) => {
       const data = await request<NewsSearchResult[]>(

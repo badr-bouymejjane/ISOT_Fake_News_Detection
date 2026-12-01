@@ -98,3 +98,43 @@ export interface NewsSearchResult {
   publisher: string | null;
   publishedAt: string | null;
 }
+
+
+export type ResearchTransformation =
+  | "remove_source"
+  | "lowercase"
+  | "remove_punctuation"
+  | "normalize_whitespace"
+  | "shuffle_sentences";
+
+export interface ResearchTransformationInfo {
+  id: ResearchTransformation;
+  name: string;
+  description: string;
+}
+
+export interface ResearchTransformInput {
+  text: string;
+  transformation: ResearchTransformation;
+  seed?: number;
+}
+
+export interface ResearchTextStatistics {
+  characters: number;
+  words: number;
+  sentences: number;
+}
+
+export interface ResearchTransformResult {
+  transformation: ResearchTransformation;
+  name: string;
+  description: string;
+  originalText: string;
+  transformedText: string;
+  changed: boolean;
+  seed: number | null;
+  originalStatistics: ResearchTextStatistics;
+  transformedStatistics: ResearchTextStatistics;
+  wordDifference: number;
+  characterDifference: number;
+}

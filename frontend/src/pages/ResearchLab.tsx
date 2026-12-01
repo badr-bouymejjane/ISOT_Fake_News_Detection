@@ -24,6 +24,7 @@ import {
 } from "../lib/articles";
 import type { Article } from "../types";
 import { ArticleLibrary } from "../components/ArticleLibrary";
+import { ResearchTransformPanel } from "../components/ResearchTransformPanel";
 import { ModelComparison, SourceBiasNotice, StylisticPanel } from "../components/ResearchWidgets";
 import { PageHeading, SyntheticLabel } from "../components/shared";
 import { Button } from "../components/ui/button";
@@ -162,6 +163,18 @@ export function ResearchLabPage() {
               Reset template
             </Button>
           </div>
+
+          <ResearchTransformPanel
+            key={`${original.provenance}:${original.datasetId ?? original.id ?? original.headline}`}
+            text={draft}
+            mode={mode}
+            disabled={comparison.isPending}
+            onApply={(transformedText) => {
+              setDraft(transformedText);
+              setRemoveDateline(false);
+              edit();
+            }}
+          />
           <div className="lab-synthetic-note">
             {original.provenance === "synthetic" ? (
               <SyntheticLabel>Synthetic research material</SyntheticLabel>
