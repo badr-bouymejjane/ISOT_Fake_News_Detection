@@ -93,3 +93,10 @@ Desktop.ini
 # IDE
 .idea/
 .vscode/
+
+# Python test and coverage reports
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
