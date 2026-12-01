@@ -25,6 +25,14 @@ from backend.services.analysis_repository import (
 
 from backend.schemas import AnalysisResponse
 
+from backend.schemas import BenchmarkArticle
+
+from backend.services.benchmark_library import (
+    BenchmarkLibraryError,
+    filter_benchmark_articles,
+    benchmark_statistics,
+)
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
 
@@ -137,9 +145,47 @@ def get_analysis(analysis_id: str):
 
 
 
-@app.get("/api/v1/demo/articles")
-def demo_articles():
-    return []
+
+@app.get(
+    "/api/v1/demo/articles",
+    response_model=list[BenchmarkArticle],
+    tags=["Benchmark Library"],
+)
+def demo_articles(label: int | None = None):
+
+    if label is not None and label not in (0, 1):
+        raise HTTPException(
+            status_code=422,
+            detail="Label must be 0 (Fake) or 1 (Real).",
+        )
+
+    try:
+        return filter_benchmark_articles(
+            label=label
+        )
+
+    except BenchmarkLibraryError as error:
+        raise HTTPException(
+            status_code=500,
+            detail="The benchmark library is invalid.",
+        ) from error
+
+
+@app.get(
+    "/api/v1/benchmark/statistics",
+    tags=["Benchmark Library"],
+)
+def get_benchmark_statistics():
+
+    try:
+        return benchmark_statistics()
+
+    except BenchmarkLibraryError as error:
+        raise HTTPException(
+            status_code=500,
+            detail="The benchmark library is invalid.",
+        ) from error
+
 
 
 @app.post(

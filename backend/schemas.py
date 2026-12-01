@@ -228,3 +228,58 @@ class AnalysisResponse(BaseModel):
             )
 
         return self
+
+
+
+class BenchmarkArticle(BaseModel):
+
+    model_config = ConfigDict(
+        extra="forbid",
+        str_strip_whitespace=True,
+    )
+
+    id: str = Field(
+        min_length=1,
+        max_length=100,
+    )
+
+    headline: str = Field(
+        min_length=1,
+        max_length=500,
+    )
+
+    body: str = Field(
+        min_length=1,
+        max_length=100000,
+    )
+
+    url: HttpUrl | None = None
+
+    publisher: str | None = None
+
+    publishedAt: str | None = None
+
+    provenance: Literal["benchmark"] = "benchmark"
+
+    category: str | None = None
+
+    datasetId: str = Field(
+        min_length=1,
+        max_length=200,
+    )
+
+    datasetLabel: int = Field(
+        strict=True,
+        ge=0,
+        le=1,
+    )
+
+    @model_validator(mode="after")
+    def validate_benchmark(self):
+
+        if self.id.startswith("demo-"):
+            raise ValueError(
+                "Benchmark IDs cannot use the demo- prefix."
+            )
+
+        return self

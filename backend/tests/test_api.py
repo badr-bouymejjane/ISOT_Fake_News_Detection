@@ -127,7 +127,13 @@ def test_empty_analysis_history():
     assert response.json() == []
 
 
-def test_empty_demo_library():
+def test_empty_demo_library(tmp_path, monkeypatch):
+
+    monkeypatch.setattr(
+        "backend.services.benchmark_library.BENCHMARK_PATH",
+        tmp_path / "missing_library.json",
+    )
+
     response = client.get("/api/v1/demo/articles")
 
     assert response.status_code == 200
@@ -375,3 +381,106 @@ def test_history_returns_saved_report():
 
     assert detail.json()["predictions"][0]["label"] == 1
 
+
+def test_benchmark_statistics_empty(
+    tmp_path,
+    monkeypatch,
+):
+
+    monkeypatch.setattr(
+        "backend.services.benchmark_library.BENCHMARK_PATH",
+        tmp_path / "missing_library.json",
+    )
+
+    response = client.get(
+        "/api/v1/benchmark/statistics"
+    )
+
+    assert response.status_code == 200
+
+    assert response.json() == {
+        "dataset": "ISOT",
+        "total": 0,
+        "fake": 0,
+        "real": 0,
+    }
+
+
+def test_benchmark_invalid_label():
+
+    response = client.get(
+        "/api/v1/demo/articles?label=2"
+    )
+
+    assert response.status_code == 422
+
+
+def test_benchmark_invalid_file(
+    tmp_path,
+    monkeypatch,
+):
+
+    path = tmp_path / "invalid.json"
+
+    path.write_text(
+        "invalid JSON",
+        encoding="utf-8",
+    )
+
+    monkeypatch.setattr(
+        "backend.services.benchmark_library.BENCHMARK_PATH",
+        path,
+    )
+
+    response = client.get(
+        "/api/v1/demo/articles"
+    )
+
+    assert response.status_code == 500
+
+
+def test_benchmark_api_returns_article(
+    tmp_path,
+    monkeypatch,
+):
+
+    import json
+
+    path = tmp_path / "test_library.json"
+
+    path.write_text(
+        json.dumps([
+            {
+                "id": "test-api-article",
+                "headline": "Synthetic API fixture",
+                "body": "Fictional testing content.",
+                "provenance": "benchmark",
+                "datasetId": "fixture-api-001",
+                "datasetLabel": 0,
+            }
+        ]),
+        encoding="utf-8",
+    )
+
+    monkeypatch.setattr(
+        "backend.services.benchmark_library.BENCHMARK_PATH",
+        path,
+    )
+
+    response = client.get(
+        "/api/v1/demo/articles?label=0"
+    )
+
+    assert response.status_code == 200
+
+    articles = response.json()
+
+    assert len(articles) == 1
+    assert articles[0]["datasetLabel"] == 0
+    assert articles[0]["provenance"] == "benchmark"
+
+    response = client.get(
+        "/api/v1/demo/articles?label=1"
+    )
+
+    assert response.json() == []
