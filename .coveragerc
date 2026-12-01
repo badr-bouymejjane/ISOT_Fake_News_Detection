@@ -1,0 +1,13 @@
+[run]
+source = backend
+
+omit =
+    */tests/*
+    */__init__.py
+
+[report]
+show_missing = True
+precision = 2
+
+[html]
+directory = htmlcov

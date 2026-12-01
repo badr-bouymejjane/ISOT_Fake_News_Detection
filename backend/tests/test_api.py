@@ -1,0 +1,298 @@
+
+from unittest.mock import AsyncMock
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+
+from backend.main import app
+
+
+client = TestClient(app)
+
+ARTICLE_URL = "https://www.theguardian.com/world/example"
+
+
+# ==========================================
+# General API tests
+# ==========================================
+
+def test_root_endpoint():
+    response = client.get("/")
+
+    assert response.status_code == 200
+    assert response.json()["message"] == (
+        "Welcome to Veriscope API"
+    )
+
+
+def test_health_endpoint():
+    response = client.get("/api/health")
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "online"
+    assert response.json()["service"] == "Veriscope"
+
+
+def test_model_not_loaded():
+    response = client.get("/api/health")
+
+    assert response.status_code == 200
+    assert response.json()["model_loaded"] is False
+
+
+# ==========================================
+# Research metrics tests
+# ==========================================
+
+def test_model_metrics():
+    response = client.get("/api/v1/model/metrics")
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    assert data["dataset"] == "ISOT"
+    assert data["totalArticles"] == 39105
+    assert data["trainingArticles"] == 27373
+    assert data["validationArticles"] == 5866
+    assert data["testArticles"] == 5866
+
+
+def test_dataset_split_consistency():
+    data = client.get(
+        "/api/v1/model/metrics"
+    ).json()
+
+    total = (
+        data["trainingArticles"]
+        + data["validationArticles"]
+        + data["testArticles"]
+    )
+
+    assert total == data["totalArticles"]
+
+
+def test_three_models_available():
+    data = client.get(
+        "/api/v1/model/metrics"
+    ).json()
+
+    assert len(data["models"]) == 3
+
+    model_ids = {
+        model["id"] for model in data["models"]
+    }
+
+    assert model_ids == {
+        "tfidf-lr",
+        "ehcan-text",
+        "ehcan-full",
+    }
+
+
+def test_model_accuracy_ranges():
+    data = client.get(
+        "/api/v1/model/metrics"
+    ).json()
+
+    for model in data["models"]:
+        assert 0 <= model["accuracy"] <= 100
+        assert 0 <= model["rocAuc"] <= 1
+
+
+# ==========================================
+# History and demo endpoints
+# ==========================================
+
+def test_empty_analysis_history():
+    response = client.get("/api/v1/analyses")
+
+    assert response.status_code == 200
+    assert response.json() == []
+
+
+def test_empty_demo_library():
+    response = client.get("/api/v1/demo/articles")
+
+    assert response.status_code == 200
+    assert response.json() == []
+
+
+# ==========================================
+# Article extraction API tests
+# ==========================================
+
+def test_successful_article_extraction(monkeypatch):
+
+    mock_article = {
+        "headline": "Synthetic test article",
+        "body": "This is synthetic content for API testing.",
+        "url": ARTICLE_URL,
+        "publisher": "Test publisher",
+        "publishedAt": None,
+        "provenance": "extracted",
+    }
+
+    mocked_extractor = AsyncMock(
+        return_value=mock_article
+    )
+
+    monkeypatch.setattr(
+        "backend.main.extract_article",
+        mocked_extractor,
+    )
+
+    response = client.post(
+        "/api/v1/articles/extract",
+        json={"url": ARTICLE_URL},
+    )
+
+    assert response.status_code == 200
+    assert response.json() == mock_article
+
+    mocked_extractor.assert_awaited_once_with(
+        ARTICLE_URL
+    )
+
+
+def test_missing_article_url():
+    response = client.post(
+        "/api/v1/articles/extract",
+        json={},
+    )
+
+    assert response.status_code == 422
+
+
+def test_invalid_article_url():
+    response = client.post(
+        "/api/v1/articles/extract",
+        json={"url": "not-a-valid-url"},
+    )
+
+    assert response.status_code == 422
+
+
+def test_unsupported_website(monkeypatch):
+
+    monkeypatch.setattr(
+        "backend.main.extract_article",
+        AsyncMock(
+            side_effect=ValueError(
+                "This website is not supported yet."
+            )
+        ),
+    )
+
+    response = client.post(
+        "/api/v1/articles/extract",
+        json={"url": "https://example.com/article"},
+    )
+
+    assert response.status_code == 422
+    assert "not supported" in response.json()["detail"]
+
+
+def test_extraction_timeout(monkeypatch):
+
+    monkeypatch.setattr(
+        "backend.main.extract_article",
+        AsyncMock(
+            side_effect=httpx.ReadTimeout(
+                "Request timed out"
+            )
+        ),
+    )
+
+    response = client.post(
+        "/api/v1/articles/extract",
+        json={"url": ARTICLE_URL},
+    )
+
+    assert response.status_code == 504
+
+
+def test_extraction_network_failure(monkeypatch):
+
+    monkeypatch.setattr(
+        "backend.main.extract_article",
+        AsyncMock(
+            side_effect=httpx.ConnectError(
+                "Connection failed"
+            )
+        ),
+    )
+
+    response = client.post(
+        "/api/v1/articles/extract",
+        json={"url": ARTICLE_URL},
+    )
+
+    assert response.status_code == 502
+
+
+# ==========================================
+# Inference availability
+# ==========================================
+
+def test_analysis_unavailable():
+
+    response = client.post(
+        "/api/v1/articles/analyze",
+        json={
+            "headline": "Synthetic test article",
+            "body": "Synthetic content for testing.",
+        },
+    )
+
+    assert response.status_code == 503
+
+    assert "not connected" in response.json()["detail"]
+
+
+# ==========================================
+# HTTP and CORS tests
+# ==========================================
+
+def test_unknown_endpoint():
+
+    response = client.get("/api/unknown")
+
+    assert response.status_code == 404
+
+
+def test_frontend_cors_allowed():
+
+    origin = "http://127.0.0.1:8443"
+
+    response = client.options(
+        "/api/v1/articles/extract",
+        headers={
+            "Origin": origin,
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "content-type",
+        },
+    )
+
+    assert response.status_code == 200
+
+    assert (
+        response.headers["access-control-allow-origin"]
+        == origin
+    )
+
+
+def test_unknown_origin_not_allowed():
+
+    response = client.options(
+        "/api/v1/articles/extract",
+        headers={
+            "Origin": "https://untrusted.example.com",
+            "Access-Control-Request-Method": "POST",
+        },
+    )
+
+    assert "access-control-allow-origin" not in (
+        response.headers
+    )
