@@ -104,3 +104,5 @@ coverage.xml
 /backend/storage/
 # Veriscope launcher runtime files
 /.veriscope/
+# Machine learning virtual environment
+/.venv-ml/
