@@ -354,3 +354,22 @@ class NewsSearchResult(BaseModel):
 
     publishedAt: str | None = None
 
+
+
+class AnalysisRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    article: StoredArticle
+    models: list[ModelId] = Field(min_length=1, max_length=3)
+    includeAttention: bool
+    englishConfirmed: bool
+
+    @model_validator(mode="after")
+    def validate_request(self):
+        if not self.englishConfirmed:
+            raise ValueError("Confirm that the article is in English.")
+        if not self.article.headline.strip() or not self.article.body.strip():
+            raise ValueError("Headline and body cannot be blank.")
+        if len(set(self.models)) != len(self.models):
+            raise ValueError("Duplicate model selection.")
+        return self

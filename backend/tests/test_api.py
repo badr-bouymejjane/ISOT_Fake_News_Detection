@@ -60,6 +60,7 @@ def test_model_not_loaded():
 # Research metrics tests
 # ==========================================
 
+
 def test_model_metrics():
     response = client.get("/api/v1/model/metrics")
 
@@ -68,10 +69,58 @@ def test_model_metrics():
     data = response.json()
 
     assert data["dataset"] == "ISOT"
-    assert data["totalArticles"] == 39105
-    assert data["trainingArticles"] == 27373
-    assert data["validationArticles"] == 5866
-    assert data["testArticles"] == 5866
+
+    assert data["totalArticles"] == 37719
+    assert data["trainingArticles"] == 26393
+    assert data["validationArticles"] == 5680
+    assert data["testArticles"] == 5646
+
+    assert (
+        data["trainingArticles"]
+        + data["validationArticles"]
+        + data["testArticles"]
+        == data["totalArticles"]
+    )
+
+    assert len(data["models"]) == 3
+
+    models = {
+        model["id"]: model
+        for model in data["models"]
+    }
+
+    assert set(models) == {
+        "tfidf-lr",
+        "ehcan-text",
+        "ehcan-full",
+    }
+
+    assert models["tfidf-lr"]["accuracy"] == 98.44
+    assert models["ehcan-text"]["accuracy"] == 99.70
+    assert models["ehcan-full"]["accuracy"] == 99.82
+
+    assert models["tfidf-lr"]["rocAuc"] == (
+        0.9982836260128776
+    )
+
+    assert models["ehcan-text"]["rocAuc"] == (
+        0.9999002978380106
+    )
+
+    assert models["ehcan-full"]["rocAuc"] == (
+        0.9999865541613603
+    )
+
+    assert all(
+        0 <= model["rocAuc"] < 1
+        for model in data["models"]
+    )
+
+    assert all(
+        model.get("aucRounded") is not True
+        for model in data["models"]
+    )
+
 
 
 def test_dataset_split_consistency():
@@ -257,7 +306,35 @@ def test_extraction_network_failure(monkeypatch):
 # Inference availability
 # ==========================================
 
-def test_analysis_unavailable():
+
+
+def test_analysis_unavailable(monkeypatch):
+    from backend.services.ml_bridge import ModelUnavailable
+
+    def unavailable(*args, **kwargs):
+        raise ModelUnavailable("ML worker unavailable.")
+
+    monkeypatch.setattr(
+        "backend.services.inference.bridge.predict",
+        unavailable,
+    )
+
+    response = client.post(
+        "/api/v1/articles/analyze",
+        json={
+            "article": {
+                "headline": "Synthetic test article",
+                "body": "Synthetic content for testing.",
+                "provenance": "manual",
+            },
+            "models": ["ehcan-full"],
+            "includeAttention": True,
+            "englishConfirmed": True,
+        },
+    )
+
+    assert response.status_code == 503
+    assert "unavailable" in response.json()["detail"]
 
     response = client.post(
         "/api/v1/articles/analyze",
@@ -267,9 +344,7 @@ def test_analysis_unavailable():
         },
     )
 
-    assert response.status_code == 503
-
-    assert "not connected" in response.json()["detail"]
+    assert response.status_code == 422
 
 
 # ==========================================

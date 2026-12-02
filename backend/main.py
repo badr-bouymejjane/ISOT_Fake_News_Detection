@@ -27,7 +27,10 @@ from backend.services.analysis_repository import (
     get_analysis as db_get_analysis,
 )
 
-from backend.schemas import AnalysisResponse
+from backend.schemas import AnalysisResponse, AnalysisRequest
+from backend.services.inference import analyze_article
+from backend.services.ml_bridge import bridge, ModelInputError, ModelUnavailable
+from starlette.concurrency import run_in_threadpool
 
 from backend.schemas import BenchmarkArticle
 
@@ -61,7 +64,10 @@ async def lifespan(app: FastAPI):
 
     init_db()
 
-    yield
+    try:
+        yield
+    finally:
+        await run_in_threadpool(bridge.close)
 
 app = FastAPI(
     title="Veriscope API",
@@ -98,7 +104,7 @@ def health():
     return {
         "status": "online",
         "service": "Veriscope",
-        "model_loaded": False,
+        "model_loaded": bridge.is_loaded(),
     }
 
 
@@ -106,32 +112,32 @@ def health():
 def model_metrics():
     return {
         "dataset": "ISOT",
-        "totalArticles": 39105,
-        "trainingArticles": 27373,
-        "validationArticles": 5866,
-        "testArticles": 5866,
+        "totalArticles": 37719,
+        "trainingArticles": 26393,
+        "validationArticles": 5680,
+        "testArticles": 5646,
         "models": [
             {
                 "id": "tfidf-lr",
                 "name": "TF-IDF + Logistic Regression",
-                "accuracy": 99.06,
-                "rocAuc": 0.9996,
+                "accuracy": 98.44,
+                "rocAuc": 0.9982836260128776,
             },
             {
                 "id": "ehcan-text",
                 "name": "eHCAN Text Only",
-                "accuracy": 99.86,
-                "rocAuc": 0.9998,
+                "accuracy": 99.70,
+                "rocAuc": 0.9999002978380106,
             },
             {
                 "id": "ehcan-full",
                 "name": "eHCAN + Stylistic + VADER",
-                "accuracy": 99.93,
-                "rocAuc": 1.0,
-                "aucRounded": True,
+                "accuracy": 99.82,
+                "rocAuc": 0.9999865541613603,
             },
         ],
     }
+
 
 
 
@@ -253,17 +259,19 @@ async def extract_article_endpoint(
 
 @app.post(
     "/api/v1/articles/analyze",
+    response_model=AnalysisResponse,
     tags=["Articles"],
 )
-async def analyze_article_endpoint():
-    raise HTTPException(
-        status_code=503,
-        detail=(
-            "The trained eHCAN model is not connected yet. "
-            "Article extraction is available, but live "
-            "prediction is currently unavailable."
-        ),
-    )
+def analyze_article_endpoint(request: AnalysisRequest):
+    try:
+        init_db()
+        return analyze_article(request)
+    except ModelInputError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    except ModelUnavailable as error:
+        raise HTTPException(status_code=503, detail=str(error)) from error
+    except BenchmarkLibraryError as error:
+        raise HTTPException(status_code=500, detail="The benchmark library is invalid.") from error
 
 
 @app.get(
